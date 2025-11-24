@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logo 3D - Matériaux Transparents</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 70vh;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+            outline: none;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 25px 40px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+
+        .controls h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .material-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .material-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .material-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .material-btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .material-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .material-btn.active {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        .material-btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .green-glass {
+            background: linear-gradient(135deg, #7bed9f 0%, #2ed573 100%);
+        }
+
+        .blue-glass {
+            background: linear-gradient(135deg, #70a1ff 0%, #1e90ff 100%);
+        }
+
+        .amber-glass {
+            background: linear-gradient(135deg, #ffa502 0%, #ff6348 100%);
+        }
+
+        .purple-glass {
+            background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%);
+        }
+
+        .crystal {
+            background: linear-gradient(135deg, #dfe6e9 0%, #b2bec3 100%);
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #333;
+            font-size: 20px;
+            font-weight: 600;
+            text-align: center;
+            z-index: 5;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-top-color: #333;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .info {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 30px;
+            border-radius: 15px;
+            color: #333;
+            font-size: 14px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        /* Panneau de contrôle avancé */
+        .advanced-controls {
+            position: absolute;
+            right: 20px;
+            top: 80px;
+            width: 320px;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(15px);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            z-index: 100;
+            transition: transform 0.3s ease;
+        }
+
+        .advanced-controls.hidden {
+            transform: translateX(360px);
+        }
+
+        .advanced-controls h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 16px;
+            font-weight: 600;
+            border-bottom: 2px solid #6dd47e;
+            padding-bottom: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            color: #555;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .control-value {
+            color: #6dd47e;
+            font-weight: 600;
+            font-family: 'Courier New', monospace;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, #e0e0e0 0%, #6dd47e 100%);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #6dd47e;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 3px 12px rgba(109, 212, 126, 0.5);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #6dd47e;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .slider::-moz-range-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 3px 12px rgba(109, 212, 126, 0.5);
+        }
+
+        .color-picker-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .color-picker {
+            width: 50px;
+            height: 35px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .color-picker:hover {
+            border-color: #6dd47e;
+            transform: scale(1.05);
+        }
+
+        .toggle-btn {
+            position: absolute;
+            right: 340px;
+            top: 80px;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            z-index: 99;
+        }
+
+        .toggle-btn:hover {
+            background: #6dd47e;
+            transform: scale(1.1);
+        }
+
+        .toggle-btn.hidden {
+            right: 20px;
+        }
+
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .preset-btn {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            color: #555;
+        }
+
+        .preset-btn:hover {
+            background: #6dd47e;
+            color: white;
+            border-color: #6dd47e;
+            transform: translateY(-2px);
+        }
+
+        /* Boutons d'action */
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: #555;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .save-btn:hover {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border-color: #4CAF50;
+        }
+
+        .load-btn:hover {
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+            color: white;
+            border-color: #2196F3;
+        }
+
+        /* Sélecteur de mesh */
+        .mesh-selector {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .mesh-btn {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: #555;
+        }
+
+        .mesh-btn:hover {
+            border-color: #6dd47e;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(109, 212, 126, 0.3);
+        }
+
+        .mesh-btn.active {
+            background: linear-gradient(135deg, #6dd47e 0%, #5bc46d 100%);
+            color: white;
+            border-color: #6dd47e;
+            box-shadow: 0 4px 15px rgba(109, 212, 126, 0.4);
+        }
+
+        /* Scrollbar personnalisé */
+        .advanced-controls::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .advanced-controls::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+        }
+
+        .advanced-controls::-webkit-scrollbar-thumb {
+            background: #6dd47e;
+            border-radius: 10px;
+        }
+
+        .advanced-controls::-webkit-scrollbar-thumb:hover {
+            background: #5bc46d;
+        }
+
+        /* Switch toggle */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .switch-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.3s;
+            border-radius: 24px;
+        }
+
+        .switch-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        .switch input:checked + .switch-slider {
+            background-color: #6dd47e;
+        }
+
+        .switch input:checked + .switch-slider:before {
+            transform: translateX(26px);
+        }
+
+        .switch-slider:hover {
+            box-shadow: 0 0 8px rgba(109, 212, 126, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="info">
+            🖱️ Glissez pour faire pivoter • 🔍 Molette pour zoomer
+        </div>
+
+        <div id="canvas-container">
+            <div class="loading" id="loading">
+                <div class="loading-spinner"></div>
+                Chargement du modèle 3D...
+            </div>
+        </div>
+
+        <div class="controls">
+            <h2>MATÉRIAUX TRANSPARENTS</h2>
+            <div class="material-buttons">
+                <button class="material-btn green-glass active" onclick="changeMaterial('greenGlass')">
+                    <span>🟢 Verre Vert</span>
+                </button>
+                <button class="material-btn blue-glass" onclick="changeMaterial('blueGlass')">
+                    <span>🔵 Verre Bleu</span>
+                </button>
+                <button class="material-btn amber-glass" onclick="changeMaterial('amberGlass')">
+                    <span>🟠 Verre Ambré</span>
+                </button>
+                <button class="material-btn purple-glass" onclick="changeMaterial('purpleGlass')">
+                    <span>🟣 Verre Violet</span>
+                </button>
+                <button class="material-btn crystal" onclick="changeMaterial('crystal')">
+                    <span>💎 Cristal</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Bouton toggle pour afficher/masquer le panneau -->
+        <div class="toggle-btn" id="toggleBtn" onclick="toggleControls()">⚙️</div>
+
+        <!-- Panneau de contrôle avancé -->
+        <div class="advanced-controls" id="advancedControls">
+            <h3>🎨 Contrôles Matériau</h3>
+            
+            <!-- Sélecteur de Mesh -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>🎯 Mesh à éditer</span>
+                </div>
+                <div class="mesh-selector">
+                    <button class="mesh-btn active" id="meshLogo" onclick="selectMesh('logo')">
+                        Logo Principal
+                    </button>
+                    <button class="mesh-btn" id="meshLogoB" onclick="selectMesh('logoB')">
+                        Logo B
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Couleur -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Couleur</span>
+                </div>
+                <div class="color-picker-group">
+                    <input type="color" id="colorPicker" class="color-picker" value="#6dd47e">
+                    <span class="control-value" id="colorValue">#6dd47e</span>
+                </div>
+            </div>
+
+            <!-- Metalness -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Metalness</span>
+                    <span class="control-value" id="metalnessValue">0.00</span>
+                </div>
+                <input type="range" id="metalness" class="slider" min="0" max="1" step="0.01" value="0">
+            </div>
+
+            <!-- Roughness -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Roughness (Rugosité)</span>
+                    <span class="control-value" id="roughnessValue">0.02</span>
+                </div>
+                <input type="range" id="roughness" class="slider" min="0" max="1" step="0.01" value="0.02">
+            </div>
+
+            <!-- Transmission -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Transmission (Transparence)</span>
+                    <span class="control-value" id="transmissionValue">0.96</span>
+                </div>
+                <input type="range" id="transmission" class="slider" min="0" max="1" step="0.01" value="0.96">
+            </div>
+
+            <!-- Thickness -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Thickness (Épaisseur)</span>
+                    <span class="control-value" id="thicknessValue">1.20</span>
+                </div>
+                <input type="range" id="thickness" class="slider" min="0" max="3" step="0.1" value="1.2">
+            </div>
+
+            <!-- Clearcoat -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Clearcoat (Vernis)</span>
+                    <span class="control-value" id="clearcoatValue">1.00</span>
+                </div>
+                <input type="range" id="clearcoat" class="slider" min="0" max="1" step="0.01" value="1">
+            </div>
+
+            <!-- Clearcoat Roughness -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Clearcoat Roughness</span>
+                    <span class="control-value" id="clearcoatRoughnessValue">0.03</span>
+                </div>
+                <input type="range" id="clearcoatRoughness" class="slider" min="0" max="1" step="0.01" value="0.03">
+            </div>
+
+            <!-- IOR -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>IOR (Réfraction)</span>
+                    <span class="control-value" id="iorValue">1.52</span>
+                </div>
+                <input type="range" id="ior" class="slider" min="1" max="2.5" step="0.01" value="1.52">
+            </div>
+
+            <!-- Reflectivity -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Reflectivity (Reflets)</span>
+                    <span class="control-value" id="reflectivityValue">0.60</span>
+                </div>
+                <input type="range" id="reflectivity" class="slider" min="0" max="1" step="0.01" value="0.6">
+            </div>
+
+            <!-- Env Map Intensity -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Env Map Intensity</span>
+                    <span class="control-value" id="envMapIntensityValue">2.50</span>
+                </div>
+                <input type="range" id="envMapIntensity" class="slider" min="0" max="5" step="0.1" value="2.5">
+            </div>
+
+            <!-- Specular Intensity -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Specular Intensity</span>
+                    <span class="control-value" id="specularIntensityValue">1.00</span>
+                </div>
+                <input type="range" id="specularIntensity" class="slider" min="0" max="1" step="0.01" value="1">
+            </div>
+
+            <!-- Options de rendu -->
+            <h3 style="margin-top: 20px;">🔧 Options Rendu</h3>
+            
+            <!-- Double Face -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Rendu Double Face</span>
+                    <label class="switch">
+                        <input type="checkbox" id="doubleSide" checked>
+                        <span class="switch-slider"></span>
+                    </label>
+                </div>
+                <small style="color: #888; font-size: 11px;">Désactiver pour réduire les reflets internes</small>
+            </div>
+
+            <!-- Depth Write -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Depth Write</span>
+                    <label class="switch">
+                        <input type="checkbox" id="depthWrite">
+                        <span class="switch-slider"></span>
+                    </label>
+                </div>
+                <small style="color: #888; font-size: 11px;">Activer peut causer des artefacts</small>
+            </div>
+
+            <!-- Mode Transparent -->
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Mode Transparent</span>
+                    <label class="switch">
+                        <input type="checkbox" id="transparentMode" checked>
+                        <span class="switch-slider"></span>
+                    </label>
+                </div>
+                <small style="color: #888; font-size: 11px;">Désactiver pour un matériau 100% opaque</small>
+            </div>
+
+            <!-- Actions -->
+            <h3 style="margin-top: 20px;">💾 Actions</h3>
+            
+            <div class="action-buttons">
+                <button class="action-btn save-btn" onclick="saveMaterialToJSON()">
+                    💾 Sauvegarder JSON
+                </button>
+                <button class="action-btn load-btn" onclick="document.getElementById('loadJSON').click()">
+                    📂 Charger JSON
+                </button>
+            </div>
+            <input type="file" id="loadJSON" accept=".json" style="display: none;" onchange="loadMaterialFromJSON(event)">
+
+            <!-- Presets -->
+            <h3 style="margin-top: 20px;">📦 Presets</h3>
+            <div class="preset-buttons">
+                <button class="preset-btn" onclick="applyPreset('glass')">🟢 Verre</button>
+                <button class="preset-btn" onclick="applyPreset('crystal')">💎 Cristal</button>
+                <button class="preset-btn" onclick="applyPreset('water')">💧 Eau</button>
+                <button class="preset-btn" onclick="applyPreset('diamond')">💍 Diamant</button>
+                <button class="preset-btn" onclick="applyPreset('frosted')">❄️ Givré</button>
+                <button class="preset-btn" onclick="applyPreset('plastic')">🎨 Plastique</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+
+        let scene, camera, renderer, controls, model;
+        let materials = {};
+        let meshLogo = null;
+        let meshLogoB = null;
+        let currentMeshName = 'logo'; // Mesh actuellement sélectionné pour l'édition
+
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            // Scène
+            scene = new THREE.Scene();
+
+            // Caméra
+            camera = new THREE.PerspectiveCamera(
+                45,
+                container.clientWidth / container.clientHeight,
+                0.1,
+                1000
+            );
+            camera.position.set(0, 0, 5);
+
+            // Renderer avec fond transparent et optimisations
+            renderer = new THREE.WebGLRenderer({ 
+                antialias: true, 
+                alpha: true,
+                powerPreference: "high-performance",
+                precision: "highp"
+            });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.3;
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            renderer.shadowMap.enabled = false;
+            renderer.physicallyCorrectLights = true;
+            container.appendChild(renderer.domElement);
+
+            // Contrôles
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 2;
+            controls.maxDistance = 10;
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 1.5;
+
+            // Éclairage optimisé pour matériaux transparents sur fond blanc
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+            scene.add(ambientLight);
+
+            // Lumière directionnelle principale (soleil)
+            const mainLight = new THREE.DirectionalLight(0xffffff, 1.5);
+            mainLight.position.set(5, 8, 5);
+            mainLight.castShadow = false;
+            scene.add(mainLight);
+
+            // Lumière d'appoint gauche
+            const fillLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            fillLight.position.set(-5, 3, -5);
+            scene.add(fillLight);
+
+            // Lumière d'appoint droite
+            const rightLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            rightLight.position.set(5, 3, -5);
+            scene.add(rightLight);
+
+            // Lumière du dessus pour les reflets brillants
+            const topLight = new THREE.PointLight(0xffffff, 1.2);
+            topLight.position.set(0, 10, 0);
+            scene.add(topLight);
+
+            // Lumière arrière pour sublimer la transparence
+            const backLight = new THREE.PointLight(0xffffff, 0.9);
+            backLight.position.set(0, 0, -8);
+            scene.add(backLight);
+
+            // Lumière du bas pour équilibrer
+            const bottomLight = new THREE.PointLight(0xffffff, 0.4);
+            bottomLight.position.set(0, -5, 0);
+            scene.add(bottomLight);
+
+            // Créer une environment map procédurale pour des reflets réalistes
+            createEnvironmentMap();
+
+            // Créer les matériaux
+            createMaterials();
+
+            // Charger le modèle
+            loadModel();
+
+            // Gestion du redimensionnement
+            window.addEventListener('resize', onWindowResize);
+
+            // Animation
+            animate();
+        }
+
+        function createEnvironmentMap() {
+            // Charger le fichier HDR pour l'environment map
+            const rgbeLoader = new RGBELoader();
+            const pmremGenerator = new THREE.PMREMGenerator(renderer);
+            pmremGenerator.compileEquirectangularShader();
+            
+            rgbeLoader.load(
+                'bank_vault_1k.hdr',
+                function(texture) {
+                    // Convertir la texture HDR en environment map optimisée
+                    const envMap = pmremGenerator.fromEquirectangular(texture).texture;
+                    
+                    // Appliquer l'environment map à la scène
+                    scene.environment = envMap;
+                    
+                    // Important: Le fond reste transparent (blanc)
+                    // L'environment map est visible UNIQUEMENT dans les reflets
+                    scene.background = null;
+                    
+                    // Libérer les ressources
+                    texture.dispose();
+                    pmremGenerator.dispose();
+                    
+                    console.log('✅ Environment map HDR chargée avec succès');
+                },
+                function(xhr) {
+                    const percent = (xhr.loaded / xhr.total * 100).toFixed(0);
+                    console.log(`Chargement HDR: ${percent}%`);
+                },
+                function(error) {
+                    console.error('❌ Erreur de chargement du fichier HDR:', error);
+                }
+            );
+        }
+
+        function createMaterials() {
+            // Verre vert transparent premium (comme dans votre image)
+            materials.greenGlass = new THREE.MeshPhysicalMaterial({
+                color: 0x6dd47e,
+                metalness: 0.0,
+                roughness: 0.02,
+                transmission: 0.96,
+                thickness: 1.2,
+                transparent: true,
+                opacity: 1.0,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.03,
+                ior: 1.52,
+                reflectivity: 0.6,
+                envMapIntensity: 2.5,
+                specularIntensity: 1.0,
+                specularColor: 0xffffff,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+
+            // Verre bleu transparent premium
+            materials.blueGlass = new THREE.MeshPhysicalMaterial({
+                color: 0x5fa8ff,
+                metalness: 0.0,
+                roughness: 0.02,
+                transmission: 0.96,
+                thickness: 1.2,
+                transparent: true,
+                opacity: 1.0,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.03,
+                ior: 1.52,
+                reflectivity: 0.6,
+                envMapIntensity: 2.5,
+                specularIntensity: 1.0,
+                specularColor: 0xffffff,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+
+            // Verre ambré premium
+            materials.amberGlass = new THREE.MeshPhysicalMaterial({
+                color: 0xffb347,
+                metalness: 0.0,
+                roughness: 0.02,
+                transmission: 0.94,
+                thickness: 1.0,
+                transparent: true,
+                opacity: 1.0,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.03,
+                ior: 1.55,
+                reflectivity: 0.6,
+                envMapIntensity: 2.5,
+                specularIntensity: 1.0,
+                specularColor: 0xffffff,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+
+            // Verre violet premium
+            materials.purpleGlass = new THREE.MeshPhysicalMaterial({
+                color: 0xb19cd9,
+                metalness: 0.0,
+                roughness: 0.02,
+                transmission: 0.96,
+                thickness: 1.2,
+                transparent: true,
+                opacity: 1.0,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.03,
+                ior: 1.52,
+                reflectivity: 0.6,
+                envMapIntensity: 2.5,
+                specularIntensity: 1.0,
+                specularColor: 0xffffff,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+
+            // Cristal ultra-clair
+            materials.crystal = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                metalness: 0.0,
+                roughness: 0.0,
+                transmission: 0.99,
+                thickness: 1.5,
+                transparent: true,
+                opacity: 1.0,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.0,
+                ior: 2.42,
+                reflectivity: 1.0,
+                envMapIntensity: 2.5,
+                specularIntensity: 1.0,
+                specularColor: 0xffffff,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+        }
+
+        function loadModel() {
+            const loader = new GLTFLoader();
+            
+            loader.load(
+                'logo1.glb',
+                function(gltf) {
+                    model = gltf.scene;
+                    
+                    // Détecter et stocker les mesh logo et logoB
+                    model.traverse((child) => {
+                        if (child.isMesh) {
+                            console.log('Mesh trouvé:', child.name);
+                            
+                            // Détecter les mesh par leur nom
+                            if (child.name.toLowerCase() === 'logo') {
+                                meshLogo = child;
+                                child.material = materials.greenGlass.clone();
+                                console.log('✅ Mesh "logo" détecté et assigné');
+                            } else if (child.name.toLowerCase() === 'logob') {
+                                meshLogoB = child;
+                                child.material = materials.blueGlass.clone();
+                                console.log('✅ Mesh "logoB" détecté et assigné');
+                            } else {
+                                // Autres mesh
+                                child.material = materials.greenGlass.clone();
+                            }
+                            
+                            child.castShadow = true;
+                            child.receiveShadow = true;
+                        }
+                    });
+                    
+                    // Vérifier si les mesh ont été trouvés
+                    if (meshLogo) console.log('✅ meshLogo prêt');
+                    if (meshLogoB) console.log('✅ meshLogoB prêt');
+
+                    // Centrer et ajuster la taille du modèle
+                    const box = new THREE.Box3().setFromObject(model);
+                    const center = box.getCenter(new THREE.Vector3());
+                    const size = box.getSize(new THREE.Vector3());
+                    
+                    const maxDim = Math.max(size.x, size.y, size.z);
+                    const scale = 3 / maxDim;
+                    model.scale.multiplyScalar(scale);
+                    
+                    model.position.sub(center.multiplyScalar(scale));
+                    
+                    scene.add(model);
+                    
+                    // Masquer le message de chargement
+                    document.getElementById('loading').style.display = 'none';
+                },
+                function(xhr) {
+                    const percentComplete = (xhr.loaded / xhr.total * 100).toFixed(0);
+                    document.getElementById('loading').innerHTML = `
+                        <div class="loading-spinner"></div>
+                        Chargement du modèle 3D... ${percentComplete}%
+                    `;
+                },
+                function(error) {
+                    console.error('Erreur de chargement:', error);
+                    document.getElementById('loading').innerHTML = `
+                        ❌ Erreur de chargement du modèle
+                    `;
+                }
+            );
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        // Variable pour stocker le matériau actuel
+        let currentMaterial = null;
+
+        // Fonction pour obtenir le mesh actuellement sélectionné
+        function getCurrentMesh() {
+            if (currentMeshName === 'logo') return meshLogo;
+            if (currentMeshName === 'logoB') return meshLogoB;
+            return null;
+        }
+
+        // Fonction pour sélectionner le mesh à éditer
+        window.selectMesh = function(meshName) {
+            currentMeshName = meshName;
+            
+            // Mettre à jour les boutons actifs
+            document.querySelectorAll('.mesh-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById('mesh' + meshName.charAt(0).toUpperCase() + meshName.slice(1)).classList.add('active');
+            
+            // Charger le matériau du mesh sélectionné
+            const mesh = getCurrentMesh();
+            if (mesh && mesh.material) {
+                currentMaterial = mesh.material;
+                updateControlsFromMaterial(currentMaterial);
+                console.log(`🎯 Mesh "${meshName}" sélectionné pour l'édition`);
+            }
+        };
+
+        // Fonction globale pour changer de matériau
+        window.changeMaterial = function(materialName) {
+            if (model && materials[materialName]) {
+                const newMaterial = materials[materialName].clone();
+                
+                // Appliquer au mesh actuellement sélectionné
+                const mesh = getCurrentMesh();
+                if (mesh) {
+                    mesh.material = newMaterial;
+                    currentMaterial = newMaterial;
+                } else {
+                    // Si aucun mesh spécifique, appliquer à tous
+                    model.traverse((child) => {
+                        if (child.isMesh) {
+                            child.material = newMaterial.clone();
+                        }
+                    });
+                    currentMaterial = newMaterial;
+                }
+
+                // Mettre à jour les boutons actifs
+                document.querySelectorAll('.material-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                event.target.closest('.material-btn').classList.add('active');
+                
+                // Mettre à jour les contrôles avec les valeurs du matériau
+                updateControlsFromMaterial(currentMaterial);
+            }
+        };
+
+        // Fonction pour toggle le panneau de contrôle
+        window.toggleControls = function() {
+            const panel = document.getElementById('advancedControls');
+            const btn = document.getElementById('toggleBtn');
+            panel.classList.toggle('hidden');
+            btn.classList.toggle('hidden');
+        };
+
+        // Fonction pour mettre à jour les contrôles depuis le matériau
+        function updateControlsFromMaterial(material) {
+            const color = '#' + material.color.getHexString();
+            document.getElementById('colorPicker').value = color;
+            document.getElementById('colorValue').textContent = color;
+            
+            document.getElementById('metalness').value = material.metalness;
+            document.getElementById('metalnessValue').textContent = material.metalness.toFixed(2);
+            
+            document.getElementById('roughness').value = material.roughness;
+            document.getElementById('roughnessValue').textContent = material.roughness.toFixed(2);
+            
+            document.getElementById('transmission').value = material.transmission;
+            document.getElementById('transmissionValue').textContent = material.transmission.toFixed(2);
+            
+            document.getElementById('thickness').value = material.thickness;
+            document.getElementById('thicknessValue').textContent = material.thickness.toFixed(2);
+            
+            document.getElementById('clearcoat').value = material.clearcoat;
+            document.getElementById('clearcoatValue').textContent = material.clearcoat.toFixed(2);
+            
+            document.getElementById('clearcoatRoughness').value = material.clearcoatRoughness;
+            document.getElementById('clearcoatRoughnessValue').textContent = material.clearcoatRoughness.toFixed(2);
+            
+            document.getElementById('ior').value = material.ior;
+            document.getElementById('iorValue').textContent = material.ior.toFixed(2);
+            
+            document.getElementById('reflectivity').value = material.reflectivity;
+            document.getElementById('reflectivityValue').textContent = material.reflectivity.toFixed(2);
+            
+            document.getElementById('envMapIntensity').value = material.envMapIntensity;
+            document.getElementById('envMapIntensityValue').textContent = material.envMapIntensity.toFixed(2);
+            
+            document.getElementById('specularIntensity').value = material.specularIntensity;
+            document.getElementById('specularIntensityValue').textContent = material.specularIntensity.toFixed(2);
+            
+            // Mettre à jour les toggles
+            document.getElementById('doubleSide').checked = (material.side === THREE.DoubleSide);
+            document.getElementById('depthWrite').checked = material.depthWrite;
+            document.getElementById('transparentMode').checked = material.transparent;
+        }
+
+        // Initialiser les event listeners pour les contrôles
+        function initControls() {
+            // Couleur
+            document.getElementById('colorPicker').addEventListener('input', (e) => {
+                if (currentMaterial) {
+                    currentMaterial.color.set(e.target.value);
+                    document.getElementById('colorValue').textContent = e.target.value;
+                }
+            });
+
+            // Metalness
+            document.getElementById('metalness').addEventListener('input', (e) => {
+                if (currentMaterial) {
+                    currentMaterial.metalness = parseFloat(e.target.value);
+                    document.getElementById('metalnessValue').textContent = parseFloat(e.target.value).toFixed(2);
+                }
+            });
+
+            // Roughness
+            document.getElementById('roughness').addEventListener('input', (e) => {
+                if (currentMaterial) {
+                    currentMaterial.roughness = parseFloat(e.target.value);
+                    document.getElementById('roughnessValue').textContent = parseFloat(e.target.value).toFixed(2);
+                }
+            });
+
+            // Transmission
+            document.getElementById('transmission').addEventListener('input', (e) => {
+                if (currentMaterial) {
+                    currentMaterial.transmission = parseFloat(e.target.value);
+                    document.getElementById('transmissionValue').textContent = parseFloat(e.target.value).toFixed(2);
+                }
+            });
+
+            // Thickness
+            document.getElementById('thickness').addEventListener('input', (e) => {
+                if (currentMaterial) {
+                    currentMaterial.thickness = parseFloat(e.target.value);
+                    document.getElementById('thicknessValue').textContent = parseFloat(e.target.value).toFixed(2);
+                }
+            });
+
+            // Clearcoat
+            document.getElementById('clearcoat').addEventListener('input', (e) => {
+                if (currentMaterial) {
+                    currentMaterial.clearcoat = parseFloat(e.target.value);
+                    document.getElementById('clearcoatValue').textContent = parseFloat(e.target.value).toFixed(2);
+                }
+            });
+
+            // Clearcoat Roughness
+            document.getElementById('clearcoatRoughness').addEventListener('input', (e) => {
+                if (currentMaterial) {
+                    currentMaterial.clearcoatRoughness = parseFloat(e.target.value);
+                    document.getElementById('clearcoatRoughnessValue').textContent = parseFloat(e.target.value).toFixed(2);
+                }
+            });
+
+            // IOR
+            document.getElementById('ior').addEventListener('input', (e) => {
+                if (currentMaterial) {
+                    currentMaterial.ior = parseFloat(e.target.value);
+                    document.getElementById('iorValue').textContent = parseFloat(e.target.value).toFixed(2);
+                }
+            });
+
+            // Reflectivity
+            document.getElementById('reflectivity').addEventListener('input', (e) => {
+                if (currentMaterial) {
+                    currentMaterial.reflectivity = parseFloat(e.target.value);
+                    document.getElementById('reflectivityValue').textContent = parseFloat(e.target.value).toFixed(2);
+                }
+            });
+
+            // Env Map Intensity
+            document.getElementById('envMapIntensity').addEventListener('input', (e) => {
+                if (currentMaterial) {
+                    currentMaterial.envMapIntensity = parseFloat(e.target.value);
+                    document.getElementById('envMapIntensityValue').textContent = parseFloat(e.target.value).toFixed(2);
+                }
+            });
+
+            // Specular Intensity
+            document.getElementById('specularIntensity').addEventListener('input', (e) => {
+                if (currentMaterial) {
+                    currentMaterial.specularIntensity = parseFloat(e.target.value);
+                    document.getElementById('specularIntensityValue').textContent = parseFloat(e.target.value).toFixed(2);
+                }
+            });
+
+            // Double Side (rendu des deux faces)
+            document.getElementById('doubleSide').addEventListener('change', (e) => {
+                if (currentMaterial) {
+                    currentMaterial.side = e.target.checked ? THREE.DoubleSide : THREE.FrontSide;
+                    currentMaterial.needsUpdate = true;
+                }
+            });
+
+            // Depth Write
+            document.getElementById('depthWrite').addEventListener('change', (e) => {
+                if (currentMaterial) {
+                    currentMaterial.depthWrite = e.target.checked;
+                    currentMaterial.needsUpdate = true;
+                }
+            });
+
+            // Mode Transparent
+            document.getElementById('transparentMode').addEventListener('change', (e) => {
+                if (currentMaterial) {
+                    const isTransparent = e.target.checked;
+                    
+                    if (isTransparent) {
+                        // Mode transparent : activer transmission
+                        currentMaterial.transparent = true;
+                        currentMaterial.opacity = 1.0;
+                        currentMaterial.transmission = parseFloat(document.getElementById('transmission').value);
+                    } else {
+                        // Mode opaque : désactiver complètement la transparence
+                        currentMaterial.transparent = false;
+                        currentMaterial.opacity = 1.0;
+                        currentMaterial.transmission = 0.0;
+                    }
+                    
+                    currentMaterial.needsUpdate = true;
+                    console.log(`Mode transparent: ${isTransparent ? 'Activé' : 'Désactivé'}`);
+                }
+            });
+        }
+
+        // Fonction pour appliquer des presets
+        window.applyPreset = function(presetName) {
+            if (!currentMaterial) return;
+
+            const presets = {
+                glass: {
+                    metalness: 0.0,
+                    roughness: 0.02,
+                    transmission: 0.96,
+                    thickness: 1.2,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.03,
+                    ior: 1.52,
+                    reflectivity: 0.6,
+                    envMapIntensity: 2.5,
+                    specularIntensity: 1.0
+                },
+                crystal: {
+                    metalness: 0.0,
+                    roughness: 0.0,
+                    transmission: 0.99,
+                    thickness: 1.5,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.0,
+                    ior: 2.42,
+                    reflectivity: 1.0,
+                    envMapIntensity: 2.5,
+                    specularIntensity: 1.0
+                },
+                water: {
+                    metalness: 0.0,
+                    roughness: 0.0,
+                    transmission: 0.98,
+                    thickness: 0.5,
+                    clearcoat: 0.5,
+                    clearcoatRoughness: 0.0,
+                    ior: 1.33,
+                    reflectivity: 0.4,
+                    envMapIntensity: 1.5,
+                    specularIntensity: 0.8
+                },
+                diamond: {
+                    metalness: 0.0,
+                    roughness: 0.0,
+                    transmission: 0.85,
+                    thickness: 2.0,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.0,
+                    ior: 2.42,
+                    reflectivity: 1.0,
+                    envMapIntensity: 3.5,
+                    specularIntensity: 1.0
+                },
+                frosted: {
+                    metalness: 0.0,
+                    roughness: 0.4,
+                    transmission: 0.7,
+                    thickness: 1.0,
+                    clearcoat: 0.3,
+                    clearcoatRoughness: 0.5,
+                    ior: 1.52,
+                    reflectivity: 0.3,
+                    envMapIntensity: 1.0,
+                    specularIntensity: 0.5
+                },
+                plastic: {
+                    metalness: 0.0,
+                    roughness: 0.1,
+                    transmission: 0.5,
+                    thickness: 0.3,
+                    clearcoat: 0.8,
+                    clearcoatRoughness: 0.1,
+                    ior: 1.45,
+                    reflectivity: 0.5,
+                    envMapIntensity: 1.5,
+                    specularIntensity: 0.8
+                }
+            };
+
+            const preset = presets[presetName];
+            if (preset) {
+                Object.assign(currentMaterial, preset);
+                updateControlsFromMaterial(currentMaterial);
+            }
+        };
+
+        // Fonction pour sauvegarder le matériau en JSON
+        window.saveMaterialToJSON = function() {
+            if (!currentMaterial) {
+                alert('Aucun matériau sélectionné');
+                return;
+            }
+
+            const materialData = {
+                meshName: currentMeshName,
+                timestamp: new Date().toISOString(),
+                parameters: {
+                    color: '#' + currentMaterial.color.getHexString(),
+                    metalness: currentMaterial.metalness,
+                    roughness: currentMaterial.roughness,
+                    transmission: currentMaterial.transmission,
+                    thickness: currentMaterial.thickness,
+                    clearcoat: currentMaterial.clearcoat,
+                    clearcoatRoughness: currentMaterial.clearcoatRoughness,
+                    ior: currentMaterial.ior,
+                    reflectivity: currentMaterial.reflectivity,
+                    envMapIntensity: currentMaterial.envMapIntensity,
+                    specularIntensity: currentMaterial.specularIntensity,
+                    transparent: currentMaterial.transparent,
+                    opacity: currentMaterial.opacity,
+                    side: currentMaterial.side === THREE.DoubleSide ? 'DoubleSide' : 'FrontSide',
+                    depthWrite: currentMaterial.depthWrite
+                }
+            };
+
+            const jsonString = JSON.stringify(materialData, null, 2);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `material_${currentMeshName}_${Date.now()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            console.log('✅ Matériau sauvegardé:', materialData);
+            alert('Matériau sauvegardé avec succès !');
+        };
+
+        // Fonction pour charger le matériau depuis JSON
+        window.loadMaterialFromJSON = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const materialData = JSON.parse(e.target.result);
+                    
+                    if (!materialData.parameters) {
+                        throw new Error('Format JSON invalide');
+                    }
+
+                    if (!currentMaterial) {
+                        alert('Aucun matériau sélectionné');
+                        return;
+                    }
+
+                    const params = materialData.parameters;
+                    
+                    // Appliquer tous les paramètres
+                    currentMaterial.color.set(params.color);
+                    currentMaterial.metalness = params.metalness;
+                    currentMaterial.roughness = params.roughness;
+                    currentMaterial.transmission = params.transmission;
+                    currentMaterial.thickness = params.thickness;
+                    currentMaterial.clearcoat = params.clearcoat;
+                    currentMaterial.clearcoatRoughness = params.clearcoatRoughness;
+                    currentMaterial.ior = params.ior;
+                    currentMaterial.reflectivity = params.reflectivity;
+                    currentMaterial.envMapIntensity = params.envMapIntensity;
+                    currentMaterial.specularIntensity = params.specularIntensity;
+                    currentMaterial.transparent = params.transparent;
+                    currentMaterial.opacity = params.opacity;
+                    currentMaterial.side = params.side === 'DoubleSide' ? THREE.DoubleSide : THREE.FrontSide;
+                    currentMaterial.depthWrite = params.depthWrite;
+                    currentMaterial.needsUpdate = true;
+
+                    // Mettre à jour l'interface
+                    updateControlsFromMaterial(currentMaterial);
+                    document.getElementById('transparentMode').checked = params.transparent;
+                    
+                    console.log('✅ Matériau chargé:', materialData);
+                    alert(`Matériau chargé avec succès !\nMesh: ${materialData.meshName}\nDate: ${new Date(materialData.timestamp).toLocaleString()}`);
+                } catch (error) {
+                    console.error('❌ Erreur de chargement:', error);
+                    alert('Erreur lors du chargement du fichier JSON');
+                }
+            };
+            reader.readAsText(file);
+            
+            // Réinitialiser l'input pour permettre de recharger le même fichier
+            event.target.value = '';
+        };
+
+        // Initialiser la scène
+        init();
+        
+        // Initialiser les contrôles après un court délai
+        setTimeout(() => {
+            initControls();
+            
+            // Sélectionner automatiquement le mesh logo si disponible
+            if (meshLogo) {
+                currentMaterial = meshLogo.material;
+                updateControlsFromMaterial(currentMaterial);
+                console.log('🎯 Mesh "logo" sélectionné par défaut');
+            } else {
+                currentMaterial = materials.greenGlass;
+                updateControlsFromMaterial(currentMaterial);
+            }
+        }, 500);
+    </script>
+</body>
+</html>
