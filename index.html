@@ -16,6 +16,7 @@
             background: #ffffff;
             min-height: 100vh;
             overflow-x: hidden;
+            transition: background-color 0.3s ease;
         }
 
         .container {
@@ -679,6 +680,28 @@
                     </label>
                 </div>
                 <small style="color: #888; font-size: 11px;">Désactiver pour un matériau 100% opaque</small>
+            </div>
+
+            <!-- Couleur de fond -->
+            <h3 style="margin-top: 20px;">🎨 Couleur de Fond</h3>
+            
+            <div class="control-group">
+                <div class="control-label">
+                    <span>Couleur du Background</span>
+                </div>
+                <div class="color-picker-group">
+                    <input type="color" id="bgColorPicker" class="color-picker" value="#ffffff">
+                    <span class="control-value" id="bgColorValue">#ffffff</span>
+                </div>
+            </div>
+
+            <div class="preset-buttons">
+                <button class="preset-btn" onclick="changeBackground('#ffffff')">⚪ Blanc</button>
+                <button class="preset-btn" onclick="changeBackground('#000000')">⚫ Noir</button>
+                <button class="preset-btn" onclick="changeBackground('#f0f0f0')">🔲 Gris Clair</button>
+                <button class="preset-btn" onclick="changeBackground('#1a1a1a')">⬛ Gris Foncé</button>
+                <button class="preset-btn" onclick="changeBackground('#e3f2fd')">🔵 Bleu Clair</button>
+                <button class="preset-btn" onclick="changeBackground('#fff3e0')">🟠 Orange Clair</button>
             </div>
 
             <!-- Actions -->
@@ -1463,12 +1486,29 @@
             event.target.value = '';
         };
 
+        // Fonction pour changer la couleur de fond
+        window.changeBackground = function(color) {
+            document.body.style.backgroundColor = color;
+            document.getElementById('bgColorPicker').value = color;
+            document.getElementById('bgColorValue').textContent = color;
+            console.log(`🎨 Couleur de fond changée: ${color}`);
+        };
+
+        // Event listener pour le sélecteur de couleur de fond
+        function initBackgroundControl() {
+            document.getElementById('bgColorPicker').addEventListener('input', (e) => {
+                document.body.style.backgroundColor = e.target.value;
+                document.getElementById('bgColorValue').textContent = e.target.value;
+            });
+        }
+
         // Initialiser la scène
         init();
         
         // Initialiser les contrôles après un court délai
         setTimeout(() => {
             initControls();
+            initBackgroundControl();
             
             // Sélectionner automatiquement le mesh logo si disponible
             if (meshLogo) {
